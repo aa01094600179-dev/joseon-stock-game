@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>조선열전 모의주식 투자 게임 — 사기(史記) 권115 × 현대 증시 시뮬레이터</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation / Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <div class="brand-badge">史記 115 · K-STOCK SIM</div>
+        <div>
+          <h1 class="app-title">조선열전 모의주식 투자 게임</h1>
+          <p class="app-subtitle">사마천 『사기』 「조선열전」 7일차 턴제 금융 시뮬레이션</p>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="day-indicator">
+          <span class="day-pill" id="header-day-badge">1일차 / 7일차</span>
+          <span class="era-pill" id="header-era-badge">BC 195 · 정변과 M&A</span>
+        </div>
+        <div class="phase-stepper" aria-label="일일 진행 단계">
+          <div class="step-item active" id="step-news">
+            <span class="step-num">1</span>
+            <span class="step-label">오늘의 속보 확인</span>
+          </div>
+          <span class="step-arrow">→</span>
+          <div class="step-item" id="step-trade">
+            <span class="step-num">2</span>
+            <span class="step-label">매수/매도 주문</span>
+          </div>
+          <span class="step-arrow">→</span>
+          <div class="step-item" id="step-close">
+            <span class="step-num">3</span>
+            <span class="step-label">장 마감 및 결과 분석</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost" id="btn-open-guide">세계관·인물 가이드</button>
+        <button type="button" class="btn btn-outline" id="btn-reset-game">새 게임</button>
+      </div>
+    </header>
+
+    <!-- Portfolio Summary Strip -->
+    <section class="summary-strip" aria-label="보유 자산 요약">
+      <div class="summary-card">
+        <span class="summary-label">총 평가자산</span>
+        <strong class="summary-value tabular" id="summary-total-assets">10,000,000원</strong>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">누적 손익 / 수익률</span>
+        <strong class="summary-value tabular flat" id="summary-total-return">0원 (0.00%)</strong>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">주문 가능 현금</span>
+        <strong class="summary-value tabular" id="summary-cash">10,000,000원</strong>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">보유 주식 평가액</span>
+        <strong class="summary-value tabular" id="summary-stock-value">0원</strong>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">거래 상태</span>
+        <strong class="summary-status" id="summary-market-status">장전 속보 브리핑</strong>
+      </div>
+    </section>
+
+    <!-- Main Trading & Analysis Workspace -->
+    <main class="main-workspace" id="main-workspace">
+      <!-- Breaking News Banner (Always visible for current day, highlighted in Phase 1) -->
+      <section class="panel news-panel" id="news-panel">
+        <div class="panel-header">
+          <div class="news-title-wrap">
+            <span class="live-badge" id="news-badge">오늘의 속보</span>
+            <h2 class="panel-title" id="news-headline">속보 로딩 중...</h2>
+          </div>
+          <div class="news-figures" id="news-figures"></div>
+        </div>
+        <div class="news-body">
+          <p class="news-text" id="news-text"></p>
+          <div class="news-hint-box" id="news-hint-box">
+            <span class="hint-tag">워렌 사마천의 장전 메모</span>
+            <span id="news-hint-text"></span>
+          </div>
+        </div>
+        <div class="news-footer" id="news-footer">
+          <button type="button" class="btn btn-primary btn-lg" id="btn-confirm-news">
+            속보 확인 완료 → 매수/매도 주문하기
+          </button>
+        </div>
+      </section>
+
+      <!-- Middle Grid: Market Watch + Order Desk + Portfolio -->
+      <div class="trading-grid">
+        <!-- Left: 3 Stocks Quote Board -->
+        <section class="panel market-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">실시간 종목 시세판 (3개 상장사)</h2>
+            <span class="panel-meta">한국 증시 기준: 상승 <span class="up">▲빨강</span> · 하락 <span class="down">▼파랑</span></span>
+          </div>
+          <div class="stock-cards" id="stock-cards"></div>
+        </section>
+
+        <!-- Right: Order Desk -->
+        <section class="panel order-panel" id="order-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">주식 매수 / 매도 주문</h2>
+            <span class="panel-meta" id="order-phase-badge">속보 확인 후 활성화</span>
+          </div>
+
+          <div class="order-lock-overlay" id="order-lock-notice">
+            <p>먼저 상단의 <strong>[속보 확인 완료 → 매수/매도 주문하기]</strong> 버튼을 눌러 오늘의 시장을 여세요.</p>
+          </div>
+
+          <div class="order-form-wrap" id="order-form-wrap">
+            <div class="stock-selector" id="order-stock-tabs" role="tablist" aria-label="주문 종목 선택"></div>
+
+            <div class="selected-stock-info">
+              <div>
+                <div class="selected-stock-name" id="order-stock-name">한(韓)반도체</div>
+                <div class="selected-stock-origin" id="order-stock-origin">원전: 한나라 (漢)</div>
+              </div>
+              <div class="selected-stock-price-box">
+                <div class="selected-stock-price tabular" id="order-stock-price">80,000원</div>
+                <div class="selected-stock-change tabular" id="order-stock-change">기준가</div>
+              </div>
+            </div>
+
+            <div class="halted-alert hidden" id="order-halted-alert">
+              <strong>매매거래정지 (상장폐지 절차 진행)</strong>
+              <p>왕험성 함락 및 파산 절차 개시로 조선 전자 매매가 정지되었습니다. 금일 장 마감 시 최종 상장폐지(0원) 처리됩니다.</p>
+            </div>
+
+            <div class="order-side-tabs">
+              <button type="button" class="side-tab active buy" id="btn-side-buy" data-side="BUY">매수 (사기)</button>
+              <button type="button" class="side-tab sell" id="btn-side-sell" data-side="SELL">매도 (팔기)</button>
+            </div>
+
+            <div class="order-input-group">
+              <label for="order-qty-input">주문 수량 (주)</label>
+              <div class="qty-row">
+                <input type="number" id="order-qty-input" min="0" step="1" value="0" />
+                <span class="unit-label">주</span>
+              </div>
+              <div class="quick-pct-buttons">
+                <button type="button" class="btn-pct" data-pct="0.1">10%</button>
+                <button type="button" class="btn-pct" data-pct="0.25">25%</button>
+                <button type="button" class="btn-pct" data-pct="0.5">50%</button>
+                <button type="button" class="btn-pct" data-pct="1">최대(100%)</button>
+              </div>
+            </div>
+
+            <div class="order-preview">
+              <div class="preview-row">
+                <span>예상 주문 금액</span>
+                <strong class="tabular" id="order-preview-amount">0원</strong>
+              </div>
+              <div class="preview-row">
+                <span id="order-available-label">주문 가능 현금 (최대 매수)</span>
+                <strong class="tabular" id="order-available-value">10,000,000원 (125주)</strong>
+              </div>
+              <div class="preview-row">
+                <span>수수료</span>
+                <strong class="tabular">0원 (모의투자 면제)</strong>
+              </div>
+            </div>
+
+            <div class="order-actions">
+              <button type="button" class="btn btn-buy btn-full" id="btn-execute-order">매수 주문 실행</button>
+              <p class="order-feedback" id="order-feedback" role="status"></p>
+            </div>
+
+            <div class="day-close-cta">
+              <button type="button" class="btn btn-dark btn-lg btn-full" id="btn-close-market">
+                장 마감 및 결과 분석 실행
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Holdings & Today's Trade Log -->
+      <div class="portfolio-grid">
+        <section class="panel holdings-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">내 보유 종목 현황</h2>
+            <span class="panel-meta">실시간 평가손익</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>종목명</th>
+                  <th class="num">보유 수량</th>
+                  <th class="num">평균 매입가</th>
+                  <th class="num">현재가</th>
+                  <th class="num">평가금액</th>
+                  <th class="num">평가손익 (수익률)</th>
+                </tr>
+              </thead>
+              <tbody id="holdings-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel trades-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">매매 체결 내역</h2>
+            <span class="panel-meta" id="trade-count-badge">총 0건</span>
+          </div>
+          <div class="trade-log-list" id="trade-log-list">
+            <div class="empty-state">아직 체결된 주문이 없습니다.</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Charts Analytics Deck -->
+      <section class="panel charts-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">실시간 시장 및 포트폴리오 차트</h2>
+            <p class="panel-subtitle">1일차~7일차 누적 주가 추이, 일별 등락률, 보유 자산 수익률이 실시간으로 반영됩니다.</p>
+          </div>
+          <div class="chart-toggle-group" role="group" aria-label="주가 차트 기준 전환">
+            <button type="button" class="btn-toggle active" id="btn-chart-price" data-mode="price">주가 (원)</button>
+            <button type="button" class="btn-toggle" id="btn-chart-index" data-mode="index">기준일 대비 (%)</button>
+          </div>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3 class="chart-title">3개 종목 누적 주가 추이</h3>
+            <div class="chart-canvas-wrap">
+              <canvas id="priceChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">일별 등락률 (%)</h3>
+            <div class="chart-canvas-wrap">
+              <canvas id="dailyReturnChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">내 보유 자산 수익률 (%)</h3>
+            <div class="chart-canvas-wrap">
+              <canvas id="portfolioChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Post-Close Warren Sima Qian Analysis Panel -->
+      <section class="panel analysis-panel hidden" id="analysis-panel">
+        <div class="panel-header analysis-header">
+          <div>
+            <span class="analyst-badge">워렌 사마천의 장 마감 시장 리포트</span>
+            <h2 class="panel-title" id="analysis-title">1일차 장 마감 결과 및 3대 심층 분석</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-lg" id="btn-next-day">
+            2일차 장 시작하기 →
+          </button>
+        </div>
+
+        <!-- Daily Stock Movers Summary -->
+        <div class="close-movers-grid" id="close-movers-grid"></div>
+
+        <!-- 3 Required Analysis Pillars -->
+        <div class="analysis-pillars">
+          <article class="pillar-card pillar-mechanism">
+            <div class="pillar-header">
+              <span class="pillar-num">①</span>
+              <h3>실제 주식 시장 메커니즘 분석</h3>
+            </div>
+            <p class="pillar-tags">PER 멀티플 · 리스크 프리미엄 · 수급 · 공급망 충격</p>
+            <p class="pillar-body" id="analysis-mechanism"></p>
+          </article>
+
+          <article class="pillar-card pillar-case">
+            <div class="pillar-header">
+              <span class="pillar-num">②</span>
+              <h3>과거 실제 증시 유사 사례 비교</h3>
+            </div>
+            <p class="pillar-tags">코스피 · 나스닥 · 글로벌 매크로 실증 사례</p>
+            <p class="pillar-body" id="analysis-case"></p>
+          </article>
+
+          <article class="pillar-card pillar-history">
+            <div class="pillar-header">
+              <span class="pillar-num">③</span>
+              <h3>『사기』 조선열전 역사적 배경 및 사료 해설</h3>
+            </div>
+            <p class="pillar-tags">원전 사료 대조 · 역사적 맥락</p>
+            <p class="pillar-body" id="analysis-history"></p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Completed Days Archive / Review Section -->
+      <section class="panel history-panel hidden" id="history-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">지난 일차 장 마감 기록 다시 보기</h2>
+            <p class="panel-subtitle">완료된 일차를 클릭하면 해당 일차의 속보와 3대 시장·역사 해설을 다시 열람할 수 있습니다.</p>
+          </div>
+        </div>
+        <div class="history-tabs" id="history-tabs"></div>
+        <div class="history-viewer hidden" id="history-viewer"></div>
+      </section>
+    </main>
+
+    <!-- Final Day 7 Result & Historical Critique Screen -->
+    <section class="result-screen hidden" id="result-screen">
+      <div class="panel result-hero">
+        <div class="result-grade-box">
+          <span class="result-grade-label">최종 투자 등급</span>
+          <div class="result-grade" id="result-grade">S</div>
+        </div>
+        <div class="result-hero-main">
+          <span class="analyst-badge">7일차 최종 정산 완료 · 워렌 사마천 최종 성적표</span>
+          <h2 class="result-title" id="result-title">역사를 꿰뚫는 사마천급 월스트리트 현자</h2>
+          <p class="result-comment" id="result-comment"></p>
+          <div class="result-metrics">
+            <div class="result-metric">
+              <span>최종 평가자산</span>
+              <strong class="tabular" id="result-final-assets">0원</strong>
+            </div>
+            <div class="result-metric">
+              <span>총 손익</span>
+              <strong class="tabular" id="result-profit">0원</strong>
+            </div>
+            <div class="result-metric">
+              <span>최종 수익률</span>
+              <strong class="tabular" id="result-return-pct">0.00%</strong>
+            </div>
+            <div class="result-metric">
+              <span>총 매매 횟수</span>
+              <strong class="tabular" id="result-trade-count">0회</strong>
+            </div>
+          </div>
+        </div>
+        <div class="result-hero-actions">
+          <button type="button" class="btn btn-primary btn-lg" id="btn-play-again">다시 투자하기 (1일차)</button>
+          <button type="button" class="btn btn-outline" id="btn-inspect-dashboard">차트·상세 기록 돌아보기</button>
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <!-- Strategy Benchmark Comparison -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">투자 전략별 수익률 벤치마크 비교</h2>
+            <span class="panel-meta">초기 원금 10,000,000원 기준</span>
+          </div>
+          <div class="benchmark-list" id="result-benchmarks"></div>
+        </section>
+
+        <!-- Day-by-day summary -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">일차별 주가 및 내 자산 추이표</h2>
+            <span class="panel-meta">1일차 ~ 7일차 마감 기준</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>일차</th>
+                  <th class="num">한(韓)반도체</th>
+                  <th class="num">조선 전자</th>
+                  <th class="num">연비디아</th>
+                  <th class="num">내 총자산</th>
+                  <th class="num">수익률</th>
+                </tr>
+              </thead>
+              <tbody id="result-history-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Historical Critique of Shiji Ch. 115 -->
+      <section class="panel critique-panel">
+        <div class="panel-header">
+          <div>
+            <span class="analyst-badge">사관 워렌 사마천의 총평</span>
+            <h2 class="panel-title" id="critique-title"></h2>
+          </div>
+        </div>
+        <p class="critique-summary" id="critique-summary"></p>
+        <div class="critique-grid" id="critique-points"></div>
+      </section>
+    </section>
+
+    <!-- Worldbuilding & Characters Modal -->
+    <div class="modal-backdrop hidden" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="guide-modal-title">세계관 · 기업 매핑 & 주요 인물 가이드</h2>
+          <button type="button" class="btn btn-ghost" id="btn-close-guide">닫기 ✕</button>
+        </div>
+        <div class="modal-body">
+          <h3 class="modal-section-title">1. 상장 기업 매핑 (원전 대조)</h3>
+          <div class="guide-cards" id="guide-stocks"></div>
+
+          <h3 class="modal-section-title">2. 핵심 등장인물</h3>
+          <div class="guide-characters" id="guide-characters"></div>
+
+          <h3 class="modal-section-title">3. 모의투자 진행 규칙</h3>
+          <ul class="guide-rules">
+            <li>초기 자본금 <strong>1,000만 원</strong>으로 시작하며 총 7일차(턴) 동안 매매합니다.</li>
+            <li>매일 <strong>[오늘의 속보 확인] → [매수/매도 주문] → [장 마감 및 결과 분석]</strong> 순으로 진행됩니다.</li>
+            <li>장전 속보를 바탕으로 상승이 예상되는 종목을 매수하거나, 리스크가 커진 종목을 매도·현금화한 뒤 장 마감을 맞이하세요.</li>
+            <li>한국 증시 기준에 따라 <strong>상승은 빨간색</strong>, <strong>하락은 파란색</strong>으로 표시됩니다.</li>
+            <li>전쟁 발발 및 파산(7일차 조선 전자) 시 <strong>매매거래정지 후 상장폐지(잔존가치 0원)</strong>가 실제로 적용됩니다.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
